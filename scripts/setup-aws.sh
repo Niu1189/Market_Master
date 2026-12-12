@@ -10,6 +10,9 @@
 #   3. creates the role MarketMasterGitHubDeploy (only runs on this repo's main branch can use it)
 #   4. lets that role run the spend-guard controls (Brake workflow)
 #   5. shows the Route 53 hosted zone id for playmarketmaster.com
+# Everything runs inside a subshell, so an error stops this script only and never closes your CloudShell window,
+# even if the text was pasted into the terminal instead of run as a file.
+setup_main() (
 set -euo pipefail
 # CloudShell can open in any region; everything below runs in Mumbai (the checks name their regions too).
 export AWS_DEFAULT_REGION=ap-south-1 AWS_REGION=ap-south-1
@@ -23,8 +26,7 @@ for r in ap-south-1 us-east-1; do
   st=$(aws cloudformation describe-stacks --region "$r" --stack-name CDKToolkit --query 'Stacks[0].StackStatus' --output text 2>/dev/null || echo NONE)
   echo "$r: $st"
   if [ "$st" = NONE ]; then
-    command -v cdk >/dev/null || npm install -g aws-cdk >/dev/null
-    cdk bootstrap "aws://$ACCOUNT/$r"
+    npx --yes aws-cdk@2 bootstrap "aws://$ACCOUNT/$r"
   fi
 done
 
@@ -60,4 +62,8 @@ echo "== 5. Domain"
 aws route53 list-hosted-zones-by-name --dns-name playmarketmaster.com --max-items 1 --query 'HostedZones[0].[Name,Id]' --output text
 echo
 echo "AWS_DEPLOY_ROLE_ARN = arn:aws:iam::${ACCOUNT}:role/MarketMasterGitHubDeploy"
-echo "Hosted zone id: the part after /hostedzone/ above (it goes in infra/cdk.json)."
+echo "Hosted zone id: the part after /hostedzone/ above (it goes in the GitHub variable HOSTED_ZONE_ID)."
+)
+setup_main
+rc=$?
+if [ "$rc" -ne 0 ]; then echo; echo "SETUP STOPPED (exit $rc). Copy the lines above this one and send them to Claude."; fi
