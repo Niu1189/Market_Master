@@ -1,0 +1,123 @@
+# Market Master - test, then deploy to staging.
+#
+#   pull request  -> test only
+#   push to main  -> test -> deploy staging (MarketMasterStaging) -> smoke test
+#
+# Going live is a separate, manual workflow: deploy-live.yml ("Deploy to live").
+# One-time setup is in DEPLOYMENT.md.
+name: Deploy staging
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+# Never run two deploys at once; a newer push waits for the one in progress.
+concurrency:
+  group: staging-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: ap-south-1
+  NODE_VERSION: '24'
+
+jobs:
+  test:
+    name: Test and build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            packages/core/package-lock.json
+            packages/lambda/package-lock.json
+            packages/client/package-lock.json
+            infra/package-lock.json
+
+      - name: Game rules (core) - install, build, test
+        working-directory: packages/core
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+          npm test
+
+      - name: Backend (lambda) - install, test
+        working-directory: packages/lambda
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+
+      - name: Website (client) - install, build
+        working-directory: packages/client
+        run: |
+          npm ci --no-audit --no-fund
+          npm run build
+
+      - name: Infra - install, build, test, synth both stacks
+        working-directory: infra
+        env:
+          STAGING_LOGINS: ${{ secrets.STAGING_LOGINS }}  # staging's website login (synth refuses without it)
+        run: |
+          npm ci --no-audit --no-fund
+          npm test
+          npx cdk synth -c stage=staging --quiet
+          npx cdk synth -c stage=prod -c alertEmail=ci@example.com --quiet
+
+      # The exact same website build is promoted to staging and then to live.
+      - uses: actions/upload-artifact@v4
+        with:
+          name: client-dist
+          path: packages/client/dist
+          retention-days: 7
+
+  deploy-staging:
+    name: Deploy to staging
+    needs: test
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''  # skipped (not failed) until the one-time AWS setup is done
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write   # lets the job sign in to AWS through OIDC (no stored keys)
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            packages/core/package-lock.json
+            packages/lambda/package-lock.json
+            infra/package-lock.json
+      - uses: actions/download-artifact@v4
+        with:
+          name: client-dist
+          path: packages/client/dist
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Install and build what the stack bundles
+        run: |
+          (cd packages/core && npm ci --no-audit --no-fund && npm run build)
+          (cd packages/lambda && npm ci --no-audit --no-fund)
+          (cd infra && npm ci --no-audit --no-fund && npm run build)
+      - name: cdk deploy MarketMasterStaging
+        working-directory: infra
+        env:
+          STAGING_LOGINS: ${{ secrets.STAGING_LOGINS }}
+        run: |
+          npx cdk deploy MarketMasterStaging MarketMasterStagingSiteCert -c stage=staging --require-approval never --outputs-file ../cdk-outputs.json
+          node -e "const o=require('../cdk-outputs.json').MarketMasterStaging; console.log(JSON.stringify(o,null,2))"
+          url=$(node -p "require('../cdk-outputs.json').MarketMasterStaging.FrontendURL")
+          echo "### Staging is up: $url" >> "$GITHUB_STEP_SUMMARY"
+      - name: Smoke test staging
+        env:
+          STAGING_LOGINS: ${{ secrets.STAGING_LOGINS }}
+        run: node scripts/smoke-test.mjs cdk-outputs.json MarketMasterStaging

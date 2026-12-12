@@ -1,0 +1,12 @@
+node_modules
+dist
+*.log
+infra/cdk.out/
+infra/**/*.js
+infra/**/*.d.ts
+cdk-outputs.json
+.env
+.env.*
+!.env.production.example
+.DS_Store
+dist-dev

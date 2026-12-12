@@ -1,0 +1,85 @@
+# Market Master - deploy to live (MarketMasterLive). Manual only.
+#
+# Actions tab -> "Deploy to live" -> Run workflow (branch: main), type "live". It deploys the
+# latest commit on main, and only if "Deploy staging" already passed for that exact commit.
+# The website that goes live is the very build staging tested (downloaded from that run).
+# Only people who can run workflows on this private repo (the owner) can start it.
+name: Deploy to live
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm:
+        description: Type "live" to confirm
+        required: true
+
+concurrency:
+  group: live
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: ap-south-1
+  NODE_VERSION: '24'
+
+jobs:
+  deploy-live:
+    name: Deploy to live
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && inputs.confirm == 'live'
+    permissions:
+      contents: read
+      actions: read     # to find the staging run for this commit and download its build
+      id-token: write   # lets the job sign in to AWS through OIDC (no stored keys)
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check staging passed for this commit
+        id: staging
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          run_id=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow deploy.yml --branch main \
+            --commit "$GITHUB_SHA" --event push --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -z "$run_id" ]; then
+            echo "::error::Staging has not passed for ${GITHUB_SHA::7}. Wait for 'Deploy staging' to go green (or fix it), then run this again."
+            exit 1
+          fi
+          echo "Promoting the build from staging run $run_id"
+          echo "run_id=$run_id" >> "$GITHUB_OUTPUT"
+
+      - name: Download the website build staging tested
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh run download "${{ steps.staging.outputs.run_id }}" --repo "$GITHUB_REPOSITORY" -n client-dist -D packages/client/dist
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ env.NODE_VERSION }}
+          cache: npm
+          cache-dependency-path: |
+            packages/core/package-lock.json
+            packages/lambda/package-lock.json
+            infra/package-lock.json
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - name: Install and build what the stack bundles
+        run: |
+          (cd packages/core && npm ci --no-audit --no-fund && npm run build)
+          (cd packages/lambda && npm ci --no-audit --no-fund)
+          (cd infra && npm ci --no-audit --no-fund && npm run build)
+      - name: cdk deploy MarketMasterLive
+        working-directory: infra
+        env:
+          ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}  # spend alerts go here; live refuses to build without it
+        run: |
+          npx cdk deploy MarketMasterLive MarketMasterSiteCert -c stage=prod --require-approval never --outputs-file ../cdk-outputs.json
+          node -e "const o=require('../cdk-outputs.json').MarketMasterLive; console.log(JSON.stringify(o,null,2))"
+          url=$(node -p "require('../cdk-outputs.json').MarketMasterLive.FrontendURL")
+          echo "### Live: $url (commit ${GITHUB_SHA::7})" >> "$GITHUB_STEP_SUMMARY"
+      - name: Smoke test live
+        run: node scripts/smoke-test.mjs cdk-outputs.json MarketMasterLive

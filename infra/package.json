@@ -1,0 +1,31 @@
+{
+  "name": "market-master-infra",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc",
+    "synth": "cdk synth",
+    "deploy": "cdk deploy",
+    "diff": "cdk diff",
+    "destroy": "cdk destroy",
+    "test": "tsc && node --test dist/test/stack.test.js dist/test/brake.test.js"
+  },
+  "dependencies": {
+    "aws-cdk-lib": "^2.150.0",
+    "constructs": "^10.3.0"
+  },
+  "devDependencies": {
+    "@aws-sdk/client-apigatewayv2": "3.1189.0",
+    "@aws-sdk/client-budgets": "3.1189.0",
+    "@aws-sdk/client-lambda": "3.1189.0",
+    "@aws-sdk/client-sns": "3.1189.0",
+    "@aws-sdk/client-ssm": "3.1189.0",
+    "@types/node": "^24.0.0",
+    "aws-cdk": "^2.150.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.5.4"
+  },
+  "engines": {
+    "node": ">=24"
+  }
+}

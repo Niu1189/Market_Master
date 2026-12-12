@@ -1,0 +1,29 @@
+# Market Master - spend guard controls. Manual only.
+# Actions tab -> "Brake" -> Run workflow: status | pause | restore.
+# "restore" puts the game back after the spend guard (or a manual pause) stopped it, and raises this month's
+# switch-off level by $25 (ceiling $100) when the budget caused it.
+name: Brake
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to do
+        type: choice
+        options: [status, pause, restore]
+        required: true
+permissions:
+  contents: read
+  id-token: write
+env:
+  AWS_REGION: ap-south-1
+jobs:
+  brake:
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && vars.AWS_DEPLOY_ROLE_ARN != ''
+    steps:
+      - uses: actions/checkout@v4
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_DEPLOY_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+      - run: scripts/brake.sh "${{ inputs.action }}"

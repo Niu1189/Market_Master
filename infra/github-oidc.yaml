@@ -1,0 +1,82 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Description: >-
+  Market Master — lets GitHub Actions in ONE repo deploy the Market Master stacks, with no stored AWS keys.
+  Creates (optionally) the GitHub OIDC identity provider and a role that GitHub can assume only
+  from workflow runs on that repo's main branch. The role can do nothing itself except
+  assume the CDK bootstrap roles, which is what `cdk deploy` uses.
+
+Parameters:
+  GitHubRepo:
+    Type: String
+    Description: owner/name of the GitHub repository, e.g. your-name/market-master
+    AllowedPattern: '^[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+$'
+  GitHubRepoWithIds:
+    Type: String
+    Description: owner@ownerId/name@repoId, e.g. your-name@123/market-master@456
+  CreateOidcProvider:
+    Type: String
+    AllowedValues: ['true', 'false']
+    Default: 'true'
+    Description: "'false' if this AWS account already has the token.actions.githubusercontent.com provider"
+  CdkQualifier:
+    Type: String
+    Default: hnb659fds
+    Description: CDK bootstrap qualifier (the default unless you bootstrapped with a custom one)
+
+Conditions:
+  MakeProvider: !Equals [!Ref CreateOidcProvider, 'true']
+
+Resources:
+  GitHubOidcProvider:
+    Type: AWS::IAM::OIDCProvider
+    Condition: MakeProvider
+    Properties:
+      Url: https://token.actions.githubusercontent.com
+      ClientIdList: [sts.amazonaws.com]
+
+  DeployRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: MarketMasterGitHubDeploy
+      MaxSessionDuration: 3600
+      AssumeRolePolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Effect: Allow
+            Principal:
+              Federated: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:oidc-provider/token.actions.githubusercontent.com
+            Action: sts:AssumeRoleWithWebIdentity
+            Condition:
+              StringEquals:
+                token.actions.githubusercontent.com:aud: sts.amazonaws.com
+                # Only workflow runs on the main branch (push or manual run) — never pull requests.
+                # GitHub now sends owner/repo with their numeric IDs ("owner@id/repo@id"); both
+                # forms are accepted.
+                token.actions.githubusercontent.com:sub:
+                  - !Sub repo:${GitHubRepoWithIds}:ref:refs/heads/main
+                  - !Sub repo:${GitHubRepo}:ref:refs/heads/main
+      Policies:
+        - PolicyName: AssumeCdkBootstrapRoles
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: sts:AssumeRole
+                # CDK bootstrap roles in every bootstrapped region (ap-south-1 for the app,
+                # us-east-1 for the CloudFront certificate).
+                Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-${CdkQualifier}-*-role-${AWS::AccountId}-*
+        - PolicyName: RunSpendGuardControls
+          PolicyDocument:
+            Version: '2012-10-17'
+            Statement:
+              - Effect: Allow
+                Action: cloudformation:DescribeStacks
+                Resource: !Sub arn:${AWS::Partition}:cloudformation:ap-south-1:${AWS::AccountId}:stack/MarketMasterLive/*
+              - Effect: Allow
+                Action: lambda:InvokeFunction
+                Resource: !Sub arn:${AWS::Partition}:lambda:ap-south-1:${AWS::AccountId}:function:MarketMasterLive-BrakeHandler*
+
+Outputs:
+  DeployRoleArn:
+    Description: Put this in the GitHub repo variable AWS_DEPLOY_ROLE_ARN
+    Value: !GetAtt DeployRole.Arn

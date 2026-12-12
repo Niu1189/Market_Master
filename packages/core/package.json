@@ -1,0 +1,9 @@
+{
+  "name": "core",
+  "version": "0.1.0",
+  "type": "module",
+  "exports": { "./*": "./dist/*" },
+  "scripts": { "build": "tsc", "test": "tsc && vitest run" },
+  "devDependencies": { "typescript": "5.6.3", "vitest": "2.1.8", "@types/node": "^22.0.0" },
+  "engines": { "node": ">=22" }
+}

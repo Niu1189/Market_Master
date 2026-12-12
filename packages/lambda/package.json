@@ -1,0 +1,29 @@
+{
+  "name": "market-master-lambda",
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "build": "tsc",
+    "test": "tsc && vitest run",
+    "dev": "esbuild dev/server.ts --bundle --platform=node --format=esm --packages=external --outfile=dist-dev/server.mjs && node dist-dev/server.mjs"
+  },
+  "dependencies": {
+    "@aws-sdk/client-apigatewaymanagementapi": "^3.632.0",
+    "@aws-sdk/client-dynamodb": "^3.632.0",
+    "@aws-sdk/client-sqs": "^3.632.0",
+    "@aws-sdk/lib-dynamodb": "^3.632.0",
+    "core": "file:../core"
+  },
+  "devDependencies": {
+    "@types/aws-lambda": "^8.10.145",
+    "@types/node": "^22.0.0",
+    "@types/ws": "^8.18.2",
+    "esbuild": "^0.25.0",
+    "typescript": "5.6.3",
+    "vitest": "2.1.8",
+    "ws": "^8.23.1"
+  },
+  "engines": {
+    "node": ">=22"
+  }
+}
