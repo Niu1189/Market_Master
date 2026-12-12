@@ -122,7 +122,7 @@ test('both stages send the security headers and a CSP that only allows the game 
 
 test('live has the spend guard: budget emails at $10/$20/$40/$50, switch-off at $50; staging has none', () => {
   prod.hasResourceProperties('AWS::Budgets::Budget', {
-    Budget: Match.objectLike({ BudgetName: 'marketmaster-monthly', TimeUnit: 'MONTHLY', BudgetLimit: { Amount: 50, Unit: 'USD' } }),
+    Budget: Match.objectLike({ BudgetName: 'marketmaster-monthly', TimeUnit: 'MONTHLY', BudgetLimit: { Amount: 50, Unit: 'USD' }, CostFilters: { LinkedAccount: ['111111111111'] } }),
     NotificationsWithSubscribers: Match.arrayWith([
       Match.objectLike({ Notification: Match.objectLike({ NotificationType: 'FORECASTED', Threshold: 10 }) }),
       Match.objectLike({ Notification: Match.objectLike({ NotificationType: 'ACTUAL', Threshold: 20 }) }),

@@ -308,7 +308,8 @@ export class MarketMasterStack extends cdk.Stack {
         subscribers,
       });
       new budgets.CfnBudget(this, "MonthlyBudget", {
-        budget: { budgetName: BUDGET_NAME, budgetType: "COST", timeUnit: "MONTHLY", budgetLimit: { amount: SWITCH_OFF_USD, unit: "USD" } },
+        // Only this account's own spend counts. (In an AWS organisation's management account an unfiltered budget would add up every member account.)
+        budget: { budgetName: BUDGET_NAME, budgetType: "COST", timeUnit: "MONTHLY", budgetLimit: { amount: SWITCH_OFF_USD, unit: "USD" }, costFilters: { LinkedAccount: [this.account] } },
         notificationsWithSubscribers: [
           note("FORECASTED", ALERT_LEVELS.forecast, [email]),
           note("ACTUAL", ALERT_LEVELS.actualLow, [email]),
