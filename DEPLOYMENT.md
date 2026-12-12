@@ -53,10 +53,11 @@ into GitHub. `infra/github-oidc.yaml` is the same role as a CloudFormation templ
 
 ### 2. Settings in the repo
 
-- `infra/cdk.json` → `domain.hostedZoneId`: the id printed by the script (the part after `/hostedzone/`). Commit it.
-  While it is empty the stacks use AWS's default addresses and the page cannot find its game server, so do not deploy before it is set.
+- The hosted zone id printed by the script (the part after `/hostedzone/`) goes in the repository variable `HOSTED_ZONE_ID` (below). The deploy workflows refuse to run without it,
+  because without it the page cannot find its game server.
 - GitHub → Settings → Secrets and variables → Actions:
   - Variable `AWS_DEPLOY_ROLE_ARN` = `arn:aws:iam::<account>:role/MarketMasterGitHubDeploy`
+  - Variable `HOSTED_ZONE_ID` = the hosted zone id for playmarketmaster.com
   - Variable `ALERT_EMAIL` = where spend alerts go. Live refuses to build without it.
   - Secret `STAGING_LOGINS`: one `name:password` per line, passwords 12+ characters. Staging refuses to build without it.
 

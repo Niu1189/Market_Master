@@ -22,7 +22,9 @@ const alertEmail = process.env.ALERT_EMAIL || app.node.tryGetContext("alertEmail
 // Custom domain settings live in cdk.json ("domain"). An empty hostedZoneId turns the
 // custom domain off and the stacks use the default AWS addresses.
 interface DomainCtx { zoneName: string; hostedZoneId: string; prodSiteHost: string; stagingSiteHost: string }
-const domainCtx = app.node.tryGetContext("domain") as DomainCtx | undefined;
+const domainFromJson = app.node.tryGetContext("domain") as DomainCtx | undefined;
+// The hosted zone id can come from the HOSTED_ZONE_ID environment variable (GitHub variable of the same name), so it needs no code change.
+const domainCtx = domainFromJson ? { ...domainFromJson, hostedZoneId: process.env.HOSTED_ZONE_ID || domainFromJson.hostedZoneId } : undefined;
 const useDomain = !!domainCtx?.hostedZoneId;
 
 let domain: ConstructorParameters<typeof MarketMasterStack>[2]["domain"];

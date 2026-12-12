@@ -35,6 +35,8 @@ export const PrivacyText = () => (<>
   <p>Your browser remembers your seat so you can return to a game in progress, and your sound and theme choices. These stay on your device.</p>
   <h3>Your network address</h3>
   <p>To stop abuse, the server counts requests by a scrambled form of your network address (a salted hash). The real address is never stored or written to logs, and the counts are deleted after 2 days.</p>
+  <h3>Questions</h3>
+  <p>Write to <a href="mailto:sardesai.nivedita@gmail.com">sardesai.nivedita@gmail.com</a>.</p>
 </>);
 
 function Switch({ label, on, set }: { label: string; on: boolean; set: (v: boolean) => void }) {

@@ -112,7 +112,9 @@ jobs:
         working-directory: infra
         env:
           STAGING_LOGINS: ${{ secrets.STAGING_LOGINS }}
+          HOSTED_ZONE_ID: ${{ vars.HOSTED_ZONE_ID }}
         run: |
+          [ -n "$HOSTED_ZONE_ID" ] || { echo "::error::Set the HOSTED_ZONE_ID repository variable first (see DEPLOYMENT.md)"; exit 1; }
           npx cdk deploy MarketMasterStaging MarketMasterStagingSiteCert -c stage=staging --require-approval never --outputs-file ../cdk-outputs.json
           node -e "const o=require('../cdk-outputs.json').MarketMasterStaging; console.log(JSON.stringify(o,null,2))"
           url=$(node -p "require('../cdk-outputs.json').MarketMasterStaging.FrontendURL")

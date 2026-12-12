@@ -76,7 +76,9 @@ jobs:
         working-directory: infra
         env:
           ALERT_EMAIL: ${{ vars.ALERT_EMAIL }}  # spend alerts go here; live refuses to build without it
+          HOSTED_ZONE_ID: ${{ vars.HOSTED_ZONE_ID }}
         run: |
+          [ -n "$HOSTED_ZONE_ID" ] || { echo "::error::Set the HOSTED_ZONE_ID repository variable first (see DEPLOYMENT.md)"; exit 1; }
           npx cdk deploy MarketMasterLive MarketMasterSiteCert -c stage=prod --require-approval never --outputs-file ../cdk-outputs.json
           node -e "const o=require('../cdk-outputs.json').MarketMasterLive; console.log(JSON.stringify(o,null,2))"
           url=$(node -p "require('../cdk-outputs.json').MarketMasterLive.FrontendURL")
