@@ -11,6 +11,8 @@
 #   4. lets that role run the spend-guard controls (Brake workflow)
 #   5. shows the Route 53 hosted zone id for playmarketmaster.com
 set -euo pipefail
+# CloudShell can open in any region; everything below runs in Mumbai (the checks name their regions too).
+export AWS_DEFAULT_REGION=ap-south-1 AWS_REGION=ap-south-1
 : "${REPO:?set REPO=owner/name}" "${OWNER_ID:?set OWNER_ID}" "${REPO_ID:?set REPO_ID}"
 OWNER="${REPO%%/*}"; NAME="${REPO##*/}"
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
