@@ -18,7 +18,7 @@ repos on our plan, so there is no approval step: the gate is that only the repo 
 | | Staging | Live |
 |---|---|---|
 | CloudFormation stacks | `MarketMasterStaging` (+ `MarketMasterStagingSiteCert` in us-east-1) | `MarketMasterLive` (+ `MarketMasterSiteCert` in us-east-1) |
-| Region | ap-south-1 | ap-south-1 |
+| Region | ap-southeast-2 | ap-southeast-2 |
 | Site | https://staging.playmarketmaster.com | https://playmarketmaster.com |
 | Game server | wss://ws.staging.playmarketmaster.com | wss://ws.playmarketmaster.com |
 | WebSocket stage | `staging` | `prod` |
@@ -37,16 +37,16 @@ nothing to configure per stack. `cdk` refuses to run without `-c stage=staging` 
 
 The domain **playmarketmaster.com** is registered in Route 53 in this account, which also made its hosted zone.
 
-### 1. AWS: role for GitHub, CDK bootstrap (AWS CloudShell, Mumbai region)
+### 1. AWS: role for GitHub, CDK bootstrap (AWS CloudShell, Sydney region)
 
-`scripts/setup-aws.sh` does this in one go and is safe to run again. In CloudShell (ap-south-1), with the repo's
+`scripts/setup-aws.sh` does this in one go and is safe to run again. In CloudShell (ap-southeast-2), with the repo's
 GitHub name and the two numeric ids (https://api.github.com/repos/OWNER/NAME shows `id` and `owner.id`):
 
 ```bash
 REPO=owner/name OWNER_ID=123 REPO_ID=456 bash setup-aws.sh
 ```
 
-It checks the CDK bootstrap in ap-south-1 and us-east-1 (and does it if missing), adds the GitHub sign-in provider,
+It checks the CDK bootstrap in ap-southeast-2 and us-east-1 (and does it if missing), adds the GitHub sign-in provider,
 creates the role `MarketMasterGitHubDeploy` (only workflow runs on this repo's `main` can use it; it can do nothing
 except use the CDK bootstrap roles and run the spend-guard controls), and prints the hosted zone id. No AWS keys go
 into GitHub. `infra/github-oidc.yaml` is the same role as a CloudFormation template, for reference.
@@ -116,3 +116,7 @@ Staging is not covered by the brake (its throttle is 2 requests/s and the accoun
 Fixed in code (`packages/lambda/src/lib/limits.ts`), no setting to change: per address (salted hash, kept 2 days, never logged) 30 connections / 10 min, 30 rooms / hour,
 20 games with computer players / hour, 20 wrong room codes / hour; per connection 10 wrong codes, 60 messages / minute (best effort per running copy), 4 KB per message.
 A room nobody has started closes after 30 minutes; a started one 6 hours after its last move. Refusals are logged as `{"event":"limit_refused","rule":...}` with no address.
+
+## Changing the privacy text
+
+It lives in one place: `packages/client/public/privacy.html` (plain HTML, no build step to learn). Edit it on GitHub or locally, update the "Last updated" date, and push to `main`; staging updates by itself and live is released with "Deploy to live". The game links to it from the footer and from Settings.

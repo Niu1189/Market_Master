@@ -42,7 +42,7 @@ export default function App() {
       {leaving && <div className="scrim"><div className="sheet" role="dialog" aria-label="Quit"><h2>Quit this game?</h2><p>The game carries on and your moves are played automatically. You can come back with the same link.</p>
         <div className="actions"><button className="ghost big" onClick={() => setLeaving(false)}>Stay</button><button className="primary big" onClick={leaveToNewRoom}>Quit</button></div></div></div>}
       {panel && <Panel name={panel} prefs={prefs} setPrefs={setPrefs} open={setPanel} close={() => setPanel(null)} />}
-      <footer className="foot"><button className="link" onClick={() => setPanel("how")}>How to play</button><button className="link" onClick={() => setPanel("privacy")}>Privacy</button></footer>
+      <footer className="foot"><button className="link" onClick={() => setPanel("how")}>How to play</button><a className="link" href="/privacy.html" target="_blank" rel="noopener">Privacy</a></footer>
     </div>
   );
 }

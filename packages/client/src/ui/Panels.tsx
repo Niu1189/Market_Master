@@ -1,6 +1,6 @@
 import type { Prefs, Theme } from "./prefs";
 
-export type PanelName = "how" | "privacy" | "settings";
+export type PanelName = "how" | "settings";
 
 const Rules = () => (<>
   <h3>The goal</h3>
@@ -26,32 +26,18 @@ const Rules = () => (<>
   <p>Each turn has a clock set by the host. Rolling has its own 15 seconds. If time runs out, the game plays safely for you. Anyone can nudge a slow player after a while, and on your own turn you can pause the clock for 3 minutes, twice a game. A player who leaves is played automatically.</p>
 </>);
 
-export const PrivacyText = () => (<>
-  <h3>What we keep</h3>
-  <p>The name you type to join a room, and the moves of the game, only while the room exists. A room is deleted automatically 6 hours after its last move.</p>
-  <h3>What we don't</h3>
-  <p>No accounts, no email addresses, no ads, no analytics and no tracking cookies.</p>
-  <h3>On your device</h3>
-  <p>Your browser remembers your seat so you can return to a game in progress, and your sound and theme choices. These stay on your device.</p>
-  <h3>Your network address</h3>
-  <p>To stop abuse, the server counts requests by a scrambled form of your network address (a salted hash). The real address is never stored or written to logs, and the counts are deleted after 2 days.</p>
-  <h3>Questions</h3>
-  <p>Write to <a href="mailto:sardesai.nivedita@gmail.com">sardesai.nivedita@gmail.com</a>.</p>
-</>);
-
 function Switch({ label, on, set }: { label: string; on: boolean; set: (v: boolean) => void }) {
   return <label className="row"><span className="grow">{label}</span>
     <input type="checkbox" role="switch" checked={on} onChange={(e) => set(e.target.checked)} /></label>;
 }
 
 export function Panel({ name, prefs, setPrefs, open, close }: { name: PanelName; prefs: Prefs; setPrefs: (p: Partial<Prefs>) => void; open: (n: PanelName) => void; close: () => void }) {
-  const title = name === "how" ? "How to play" : name === "privacy" ? "Privacy" : "Settings";
+  const title = name === "how" ? "How to play" : "Settings";
   return (
     <div className="scrim" onClick={(e) => { if (e.target === e.currentTarget) close(); }}>
       <div className="sheet info" role="dialog" aria-modal="true" aria-label={title}>
         <h2>{title}</h2>
         {name === "how" && <Rules />}
-        {name === "privacy" && <PrivacyText />}
         {name === "settings" && <>
           <Switch label="Sound" on={prefs.sound} set={(sound) => setPrefs({ sound })} />
           <Switch label="Remind me when it is my turn" on={prefs.remind} set={(remind) => setPrefs({ remind })} />
@@ -61,7 +47,7 @@ export function Panel({ name, prefs, setPrefs, open, close }: { name: PanelName;
               <button key={t} role="radio" aria-checked={prefs.theme === t} className={prefs.theme === t ? "on" : ""} onClick={() => setPrefs({ theme: t })}>{t[0].toUpperCase() + t.slice(1)}</button>))}
           </div>
           <h3>About</h3>
-          <p>Market Master is the online edition of the Market Master board game. <button className="link inline" onClick={() => open("privacy")}>Privacy</button> · <button className="link inline" onClick={() => open("how")}>How to play</button></p>
+          <p>Market Master is the online edition of the Market Master board game. <a href="/privacy.html" target="_blank" rel="noopener">Privacy</a> · <button className="link inline" onClick={() => open("how")}>How to play</button></p>
         </>}
         <div className="actions"><button className="primary big" onClick={close} autoFocus>Close</button></div>
       </div>

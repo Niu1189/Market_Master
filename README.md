@@ -19,7 +19,7 @@ Local play: `npm run dev` in `packages/lambda` (game server on port 8787) and in
 ```
 packages/
   core/    - game engine, computer players, save/resume (no dependencies)
-  client/  - React + Vite page (lobby, game, How to play, Privacy, Settings; static privacy and 404 pages in public/)
+  client/  - React + Vite page (lobby, game, How to play, Privacy, Settings; privacy and 404 pages are plain HTML in public/ — edit `packages/client/public/privacy.html` to change the privacy text; the app links to it)
   lambda/  - WebSocket server on AWS Lambda (plus a local dev server); per-address limits in src/lib/limits.ts
 infra/     - AWS CDK: MarketMasterStaging / MarketMasterLive; brake/ is the spend guard
 scripts/   - setup-aws.sh (one-time), smoke-test.mjs (after deploy), brake.sh (pause/restore)

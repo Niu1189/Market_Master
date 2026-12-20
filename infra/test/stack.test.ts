@@ -10,7 +10,7 @@ import { Template, Match } from 'aws-cdk-lib/assertions';
 import { MarketMasterStack } from '../lib/market-master-stack';
 import { loginFunction, parseLogins } from '../lib/staging-login';
 
-const env = { account: '111111111111', region: 'ap-south-1' };
+const env = { account: '111111111111', region: 'ap-southeast-2' };
 const LOGINS = [{ user: 'tester', password: 'correct-horse-battery' }];
 
 function template(envName: 'prod' | 'staging') {

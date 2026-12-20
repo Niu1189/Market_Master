@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# One-time AWS setup for Market Master, for the NEW standalone AWS account. Run in AWS CloudShell, region ap-south-1.
+# One-time AWS setup for Market Master, for the NEW standalone AWS account. Run in AWS CloudShell, region ap-southeast-2.
 #
 #   REPO=owner/name OWNER_ID=123 REPO_ID=456 bash setup-aws.sh
 #
 # (OWNER_ID and REPO_ID are GitHub's numeric ids: https://api.github.com/repos/owner/name shows "id" and owner "id".)
 # It is safe to run again: what already exists is left alone. It does five things:
-#   1. checks the CDK bootstrap exists in ap-south-1 and us-east-1 (bootstraps them if not)
+#   1. checks the CDK bootstrap exists in ap-southeast-2 and us-east-1 (bootstraps them if not)
 #   2. creates the GitHub sign-in provider if the account has none
 #   3. creates the role MarketMasterGitHubDeploy (only runs on this repo's main branch can use it)
 #   4. lets that role run the spend-guard controls (Brake workflow)
@@ -14,15 +14,15 @@
 # even if the text was pasted into the terminal instead of run as a file.
 setup_main() (
 set -euo pipefail
-# CloudShell can open in any region; everything below runs in Mumbai (the checks name their regions too).
-export AWS_DEFAULT_REGION=ap-south-1 AWS_REGION=ap-south-1
+# CloudShell can open in any region; everything below runs in Sydney (the checks name their regions too).
+export AWS_DEFAULT_REGION=ap-southeast-2 AWS_REGION=ap-southeast-2
 : "${REPO:?set REPO=owner/name}" "${OWNER_ID:?set OWNER_ID}" "${REPO_ID:?set REPO_ID}"
 OWNER="${REPO%%/*}"; NAME="${REPO##*/}"
 ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
 echo "Account: $ACCOUNT   Repo: $REPO"
 
 echo "== 1. CDK bootstrap"
-for r in ap-south-1 us-east-1; do
+for r in ap-southeast-2 us-east-1; do
   st=$(aws cloudformation describe-stacks --region "$r" --stack-name CDKToolkit --query 'Stacks[0].StackStatus' --output text 2>/dev/null || echo NONE)
   echo "$r: $st"
   if [ "$st" = NONE ]; then
@@ -46,8 +46,8 @@ cat > /tmp/policy.json <<EOF
 EOF
 cat > /tmp/brake-policy.json <<EOF
 { "Version": "2012-10-17", "Statement": [
-  { "Effect": "Allow", "Action": "cloudformation:DescribeStacks", "Resource": "arn:aws:cloudformation:ap-south-1:${ACCOUNT}:stack/MarketMasterLive/*" },
-  { "Effect": "Allow", "Action": "lambda:InvokeFunction", "Resource": "arn:aws:lambda:ap-south-1:${ACCOUNT}:function:MarketMasterLive-BrakeHandler*" } ] }
+  { "Effect": "Allow", "Action": "cloudformation:DescribeStacks", "Resource": "arn:aws:cloudformation:ap-southeast-2:${ACCOUNT}:stack/MarketMasterLive/*" },
+  { "Effect": "Allow", "Action": "lambda:InvokeFunction", "Resource": "arn:aws:lambda:ap-southeast-2:${ACCOUNT}:function:MarketMasterLive-BrakeHandler*" } ] }
 EOF
 if aws iam get-role --role-name MarketMasterGitHubDeploy >/dev/null 2>&1; then
   aws iam update-assume-role-policy --role-name MarketMasterGitHubDeploy --policy-document file:///tmp/trust.json; echo "role existed; trust updated"

@@ -15,7 +15,7 @@ permissions:
   contents: read
   id-token: write
 env:
-  AWS_REGION: ap-south-1
+  AWS_REGION: ap-southeast-2
 jobs:
   brake:
     runs-on: ubuntu-latest

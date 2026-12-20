@@ -55,7 +55,7 @@ new MarketMasterStack(app, isProd ? "MarketMasterLive" : "MarketMasterStaging", 
   stagingLogins: isProd ? undefined : parseLogins(process.env.STAGING_LOGINS),
   domain,
   crossRegionReferences: useDomain,
-  env: { account, region: "ap-south-1" }, // pinned to Mumbai
+  env: { account, region: "ap-southeast-2" }, // pinned to Sydney (the AWS account only allows certain regions)
   description: `Market Master (${isProd ? "live" : "staging"}) - WebSocket API, Lambda, DynamoDB, SQS turn timers, S3+CloudFront site.`,
 });
 
