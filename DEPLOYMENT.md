@@ -18,7 +18,7 @@ repos on our plan, so there is no approval step: the gate is that only the repo 
 | | Staging | Live |
 |---|---|---|
 | CloudFormation stacks | `MarketMasterStaging` (+ `MarketMasterStagingSiteCert` in us-east-1) | `MarketMasterLive` (+ `MarketMasterSiteCert` in us-east-1) |
-| Region | ap-southeast-2 | ap-southeast-2 |
+| Region | ap-south-1 | ap-south-1 |
 | Site | https://staging.playmarketmaster.com | https://playmarketmaster.com |
 | Game server | wss://ws.staging.playmarketmaster.com | wss://ws.playmarketmaster.com |
 | WebSocket stage | `staging` | `prod` |
@@ -37,16 +37,16 @@ nothing to configure per stack. `cdk` refuses to run without `-c stage=staging` 
 
 The domain **playmarketmaster.com** is registered in Route 53 in this account, which also made its hosted zone.
 
-### 1. AWS: role for GitHub, CDK bootstrap (AWS CloudShell, Sydney region)
+### 1. AWS: role for GitHub, CDK bootstrap (AWS CloudShell, Mumbai region)
 
-`scripts/setup-aws.sh` does this in one go and is safe to run again. In CloudShell (ap-southeast-2), with the repo's
+`scripts/setup-aws.sh` does this in one go and is safe to run again. In CloudShell (ap-south-1), with the repo's
 GitHub name and the two numeric ids (https://api.github.com/repos/OWNER/NAME shows `id` and `owner.id`):
 
 ```bash
 REPO=owner/name OWNER_ID=123 REPO_ID=456 bash setup-aws.sh
 ```
 
-It checks the CDK bootstrap in ap-southeast-2 and us-east-1 (and does it if missing), adds the GitHub sign-in provider,
+It checks the CDK bootstrap in ap-south-1 and us-east-1 (and does it if missing), adds the GitHub sign-in provider,
 creates the role `MarketMasterGitHubDeploy` (only workflow runs on this repo's `main` can use it; it can do nothing
 except use the CDK bootstrap roles and run the spend-guard controls), and prints the hosted zone id. No AWS keys go
 into GitHub. `infra/github-oidc.yaml` is the same role as a CloudFormation template, for reference.

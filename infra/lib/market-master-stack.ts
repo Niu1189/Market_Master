@@ -178,7 +178,7 @@ export class MarketMasterStack extends cdk.Stack {
     const domain = props.domain;
     const zone = domain ? route53.HostedZone.fromHostedZoneAttributes(this, "Zone", { zoneName: domain.zoneName, hostedZoneId: domain.hostedZoneId }) : undefined;
 
-    // Custom domain for the WebSocket API (regional certificate, ap-southeast-2). Players connect
+    // Custom domain for the WebSocket API (regional certificate, ap-south-1). Players connect
     // to wss://<wsHost>; broadcasts keep using the execute-api address, which still works.
     let publicWsUrl = stage.url;
     if (domain && zone) {

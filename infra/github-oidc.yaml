@@ -62,7 +62,7 @@ Resources:
             Statement:
               - Effect: Allow
                 Action: sts:AssumeRole
-                # CDK bootstrap roles in every bootstrapped region (ap-southeast-2 for the app,
+                # CDK bootstrap roles in every bootstrapped region (ap-south-1 for the app,
                 # us-east-1 for the CloudFront certificate).
                 Resource: !Sub arn:${AWS::Partition}:iam::${AWS::AccountId}:role/cdk-${CdkQualifier}-*-role-${AWS::AccountId}-*
         - PolicyName: RunSpendGuardControls
@@ -71,10 +71,10 @@ Resources:
             Statement:
               - Effect: Allow
                 Action: cloudformation:DescribeStacks
-                Resource: !Sub arn:${AWS::Partition}:cloudformation:ap-southeast-2:${AWS::AccountId}:stack/MarketMasterLive/*
+                Resource: !Sub arn:${AWS::Partition}:cloudformation:ap-south-1:${AWS::AccountId}:stack/MarketMasterLive/*
               - Effect: Allow
                 Action: lambda:InvokeFunction
-                Resource: !Sub arn:${AWS::Partition}:lambda:ap-southeast-2:${AWS::AccountId}:function:MarketMasterLive-BrakeHandler*
+                Resource: !Sub arn:${AWS::Partition}:lambda:ap-south-1:${AWS::AccountId}:function:MarketMasterLive-BrakeHandler*
 
 Outputs:
   DeployRoleArn:
