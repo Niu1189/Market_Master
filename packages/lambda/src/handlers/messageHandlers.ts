@@ -265,7 +265,8 @@ export async function handleTurnTimeout(deps: Deps, roomCode: string, playerId: 
   if (pt.seat !== playerId || pt.turnSeq !== turnSeq) { console.log("[handleTurnTimeout] no-op: stale", { roomCode, turnSeq }); return; }
   if (stamp !== undefined && pt.dueAt !== stamp) { console.log("[handleTurnTimeout] no-op: paused since", { roomCode, stamp }); return; }
   const st = resumeTurn(unpackCheckpoint(room.checkpoint), policiesFor(room), room.answers);
-  if (st.done || !st.prompt) return;
+  // The turn this timer was for is already settled (nothing left to ask): move the game on rather than leave it waiting.
+  if (st.done || !st.prompt) { await advance(deps, room, timerSteps); return; }
   room.answers = [...room.answers, autoAnswer(st.prompt, st.game)];
   const who = room.players[playerId];
   let notice: string | null = null;
